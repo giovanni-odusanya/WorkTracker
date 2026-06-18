@@ -393,6 +393,11 @@ public class MenuManager
         for (Shift shift : sortedShifts)
         {
             LocalDateTime start = shift.getStart();
+            if (shift.getName().equalsIgnoreCase("Practice"))
+                sb.append("Practice");
+            else
+                sb.append("Game");
+            sb.append("\t");
             sb.append(start.getMonth().name());
             sb.append(" ");
             sb.append(start.getDayOfMonth());
