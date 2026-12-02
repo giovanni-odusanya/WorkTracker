@@ -865,10 +865,9 @@ public class MenuManager
         List<String> jobNames = getJobNames(workTracker.getJobs());
 
         Job matchingJob = null;
-        boolean jobExists = false;
-        while (matchingJob == null || !jobExists)
+        while (matchingJob == null)
         {
-            System.out.println(message + ". You can enter the first few letters in the job name as long as it is unique ('!' to exit)");
+            System.out.println(message + ". You can enter a few letters in the job name ('!' to exit)");
             System.out.println("Valid jobs: " + jobNames);
             String name = scanner.nextLine().strip();
             if (name.equals("!"))
@@ -877,11 +876,9 @@ public class MenuManager
                 return null;
             }
 
-            jobExists = workTracker.jobExists(name);
-            if (!jobExists)
+            matchingJob = workTracker.getMatchingJob(name, scanner);
+            if (matchingJob == null)
                 System.out.println("Invalid job! That was not an option.");
-            else
-                matchingJob = workTracker.getMatchingJob(name);
         }
         System.out.println("Chosen: " + matchingJob.getName());
         return matchingJob;

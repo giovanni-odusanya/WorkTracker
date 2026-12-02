@@ -108,25 +108,44 @@ public class WorkTracker
      * Gets the matching recorded job with the name in whatever case the user provided if that exists.
      * 
      * @param jobName The job name to look for a matching job (cannot be {@code null})
+     * @param scanner The scanner to use to get which job they mean if there are multiple options
      * @return The matching {@code Job} if one exists, otherwise {@code null}
      */
-    public Job getMatchingJob(String jobName)
+    public Job getMatchingJob(String jobName, Scanner scanner)
     {
         Objects.requireNonNull(jobName, "Job cannot be null");
-
-        Job jobFromFullName = this.jobLookUp.get(jobName.toLowerCase());
+        Objects.requireNonNull(scanner, "Scanner must not be null");
+        
+        String lowercaseJobName = jobName.toLowerCase();
+        Job jobFromFullName = this.jobLookUp.get(lowercaseJobName);
         if (jobFromFullName != null) return jobFromFullName;
 
-        Job jobFromShortName = null;
+        List<Job> possibleJobs = new ArrayList<>();
         for (String lowercaseName : jobLookUp.keySet())
+            if (lowercaseName.startsWith(lowercaseJobName))
+                possibleJobs.add(jobLookUp.get(lowercaseName));
+        for (String lowercaseName : jobLookUp.keySet())
+            if (lowercaseName.contains(lowercaseJobName))
+                possibleJobs.add(jobLookUp.get(lowercaseName));
+        if (possibleJobs.isEmpty()) return null;
+        if (possibleJobs.size() == 1) return possibleJobs.get(0);
+
+        
+        System.out.println("There are multiple options for a job matching the string \"" + jobName + "\":");
+        String jobNumberString;
+        boolean valid = true;
+        do
         {
-            if (lowercaseName.startsWith(jobName.toLowerCase()))
-            {
-                if (jobFromShortName == null) jobFromShortName = jobLookUp.get(lowercaseName);
-                else return null; // Multiple possible choices Eg. (jobs: "Board", "Boston" if jobName is "bo", there are 2 options)
-            }
-        }
-        return jobFromShortName;
+            for (int i = 0; i < possibleJobs.size(); i++)
+                System.out.println(i + 1 + ": " + possibleJobs.get(i).getName());
+            if (!valid)
+                System.out.println("Invalid job number! Must be between 1 and " + possibleJobs.size() + ". The jobs have been listed again above.");
+            System.out.print("Enter the number of the job you meant: ");
+            jobNumberString = scanner.nextLine().strip();
+            valid = Utility.isIntegerInBounds(jobNumberString, 1, possibleJobs.size());
+        } while (!valid);
+        Job jobChoice = possibleJobs.get(Integer.parseInt(jobNumberString) - 1);
+        return jobChoice;
     }
 
     /**
@@ -140,7 +159,9 @@ public class WorkTracker
     {
         Objects.requireNonNull(jobName, "Job name cannot be null");
 
-        return this.getMatchingJob(jobName) != null;
+        String lowercaseName = jobName.toLowerCase();
+        Job matchingJob = jobLookUp.get(lowercaseName);
+        return matchingJob != null;
     }
 
     /**
@@ -173,7 +194,7 @@ public class WorkTracker
         Objects.requireNonNull(shift, "Shift cannot be null");
 
         Job job = shift.getJob();
-        Job matchingJob = this.getMatchingJob(job.getName());
+        Job matchingJob = this.jobLookUp.get(job.getName().toLowerCase());
         if (matchingJob == null) return false;
 
         ArrayList<Shift> jobShifts = this.shifts.get(matchingJob);
@@ -202,7 +223,7 @@ public class WorkTracker
     {
         Objects.requireNonNull(jobName, "Job name cannot be null");
 
-        Job matchingJob = this.getMatchingJob(jobName);
+        Job matchingJob = this.jobLookUp.get(jobName.toLowerCase());
         if (matchingJob == null) return null;
 
         List<Shift> jobShifts = this.shifts.get(matchingJob);
